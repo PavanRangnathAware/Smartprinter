@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print Your Files</title>
+<style>
+:root{--b:#1b5cff;--g:#1c9a50;--t:#1b2430;--m:#6b7686;--l:#dfe5f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f3f5f9;color:var(--t);padding-bottom:120px}
+header{background:linear-gradient(120deg,#1b5cff,#7b3fe4,#1b5cff);background-size:200% 200%;animation:flow 8s ease infinite;color:#fff;padding:20px 16px;text-align:center}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:14px}
+.pr{display:inline-block;font-size:34px;animation:bob 2s ease-in-out infinite}
+.wrap{max-width:480px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 8px rgba(20,40,80,.08);margin-bottom:12px;animation:up .4s ease both}
+.drop{border:2px dashed #9db4f5;text-align:center;padding:24px 12px;cursor:pointer;transition:.2s;background:#f8faff}
+.drop:hover,.drop.on{background:#e8efff;border-color:var(--b);transform:scale(1.02)}
+.drop .ic{font-size:38px;display:block;animation:bob 2.4s ease-in-out infinite}
+.drop small{color:var(--m)}
+.top{display:flex;gap:10px;align-items:center}
+.thumb{width:48px;height:48px;border-radius:10px;background:#eef2fb;display:grid;place-items:center;font-size:24px;overflow:hidden;flex:none}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.meta{flex:1;min-width:0}.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.meta small{color:var(--m);font-size:12px}
+.bar{height:5px;background:var(--l);border-radius:5px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--b),#7b3fe4);transition:width .2s}
+.x{border:0;background:#f1f3f8;border-radius:50%;width:28px;height:28px;cursor:pointer;color:var(--m)}
+.x:hover{background:#fde0e0;color:#c0392b}
+.opts{margin-top:10px;display:grid;gap:10px;animation:up .3s ease both}
+.lbl{font-size:12px;font-weight:600;color:var(--m);margin-bottom:4px}
+.r2{display:flex;gap:10px}.r2>div{flex:1}
+.step{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--l);border-radius:10px;padding:3px}
+.step button{width:34px;height:34px;border:0;border-radius:8px;background:#eef2fb;font-size:18px;cursor:pointer;transition:.15s}
+.step button:active{transform:scale(.85)}
+.step b{font-size:17px}
+input,select{width:100%;padding:10px;border:1px solid var(--l);border-radius:10px;font-size:15px;background:#fff;transition:.2s}
+input:focus,select:focus{outline:0;border-color:var(--b);box-shadow:0 0 0 3px rgba(27,92,255,.15)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px 4px;border:1px solid var(--l);background:#fff;border-radius:10px;font-size:13px;cursor:pointer;transition:.2s}
+.seg button.on{background:var(--b);color:#fff;border-color:var(--b);transform:translateY(-1px);box-shadow:0 3px 8px rgba(27,92,255,.3)}
+.sum{font-weight:700;color:var(--g);font-size:14px;text-align:right}
+.sum.bad{color:#c0392b}
+.hide{display:none}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -4px 16px rgba(20,40,80,.15);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;transform:translateY(120%);transition:transform .4s cubic-bezier(.2,1.2,.4,1)}
+#bar.show{transform:none}
+#bar .tp{font-size:26px;font-weight:800}#bar small{color:var(--m)}
+button.go{background:var(--b);color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;transition:.2s}
+button.go:hover:not(:disabled){transform:scale(1.05)}
+button.go:disabled{background:#a9bef5;cursor:not-allowed}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--l);animation:up .4s ease both}
+.row>div{flex:1;min-width:0}.row b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#fff1cc;color:#8a6100;white-space:nowrap}
+.row.approved .pill{background:#dbe7ff;color:#1b4fd1}.row.printing .pill{background:#e3d9ff;color:#5632b8;animation:pulse 1s infinite}
+.row.done .pill{background:#d7f5e1;color:#1c7a3d}.row.rejected .pill,.row.failed .pill{background:#fde0e0;color:#b02a2a}
+.check{width:80px;height:80px;margin:0 auto 8px;display:block}
+.check circle{fill:#d7f5e1;animation:pop .5s ease both}
+.check path{fill:none;stroke:var(--g);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .6s .3s ease forwards}
+.out{animation:out .25s ease forwards}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0;transform:scale(.9) translateX(30px)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes flow{50%{background-position:100% 50%}}
+@keyframes pulse{50%{opacity:.5}}
+@keyframes pop{from{transform:scale(0);transform-origin:center}to{transform:scale(1);transform-origin:center}}
+@keyframes draw{to{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<header><span class="pr">🖨️</span><h1>Print Your Files</h1><p>Add PDFs or photos, choose options, send</p></header>
+<div class="wrap">
+<div id="main">
+  <div class="card drop" id="drop"><span class="ic">📂</span><b>Tap to add PDFs or photos</b><br><small>or drop files here · you can select many</small>
+    <input type="file" id="file" multiple accept="application/pdf,.pdf,image/*" class="hide"></div>
+  <div id="list"></div>
+  <div class="card" id="glob">
+    <div class="lbl">Your name</div><input id="name" placeholder="Name (so we can find your print)" maxlength="40" style="margin-bottom:10px">
+    <div class="r2"><div><div class="lbl">Sides</div><select id="sides"><option value="0">Single-sided</option><option value="1">Double-sided</option></select></div>
+    <div><div class="lbl">Paper</div><select id="paper"><option>A4</option><option>A3</option><option>Letter</option><option>Legal</option></select></div></div>
+  </div>
+</div>
+<div id="done" class="card hide">
+  <div id="fin" class="hide" style="text-align:center"><svg class="check" viewBox="0 0 80 80"><circle cx="40" cy="40" r="38"/><path d="M24 42l11 11 21-24"/></svg>
+  <h2 style="margin:0">All done!</h2><p style="color:var(--m)">Collect your prints at the counter.</p></div>
+  <h3 id="dh" style="margin:0 0 4px"></h3><div id="rows"></div>
+  <button class="go" id="again" style="width:100%;margin-top:14px">Print more files</button>
+</div>
+</div>
+<div id="bar"><div><small><span id="ts">0</span> sheet(s) to print</small><div class="tp" id="tp">₹0</div></div>
+<button class="go" id="send" disabled>Send to print</button></div>
+
+<script>
+const RB={{ rate_bw }},RC={{ rate_color }};
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let items=[],uid=0;
+
+function count(el,to,pre=""){const from=+el.dataset.v||0;el.dataset.v=to;const t0=performance.now();
+  (function f(t){const k=Math.min(1,(t-t0)/500);el.textContent=pre+Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
+function parse(s,total){s=s.trim();if(!s)return total;const set=new Set();
+  for(const p of s.split(",")){const m=p.trim().match(/^(\d+)(?:-(\d+))?$/);if(!m)return -1;
+    const a=+m[1],b=+(m[2]||m[1]);if(a<1||b<a||b>total)return -1;for(let i=a;i<=b;i++)set.add(i)}return set.size}
+function calc(it){const n=parse(it.spec,it.pages);if(n<1)return null;const sh=Math.ceil(n/it.nup)*it.copies;return{n,sh,price:sh*(it.color?RC:RB)}}
+
+function card(it){const d=document.createElement("div");d.className="card file";d.id="f"+it.uid;d.dataset.u=it.uid;
+  d.innerHTML=`<div class="top"><div class="thumb">${it.thumb?`<img src="${it.thumb}">`:"📄"}</div>
+  <div class="meta"><b>${esc(it.filename)}</b><small class="info">Uploading…</small><div class="bar"><i></i></div></div>
+  <button class="x" data-a="rm">✕</button></div>
+  <div class="opts hide">
+   <div class="r2"><div><div class="lbl">Copies</div><div class="step"><button data-a="dec">−</button><b class="cp">1</b><button data-a="inc">+</button></div></div>
+   <div><div class="lbl">Pages</div><input class="pg" placeholder="All, or 1-5, 8"></div></div>
+   <div><div class="lbl">Colour</div><div class="seg"><button data-a="bw">⚫ B&amp;W ₹${RB}</button><button data-a="col">🌈 Colour ₹${RC}</button></div></div>
+   <div><div class="lbl">Pages per sheet</div><div class="seg">${[1,2,4,6,9].map(n=>`<button data-a="nup" data-v="${n}">${n}</button>`).join("")}</div></div>
+   <div class="sum"></div></div>`;
+  $("#list").appendChild(d)}
+
+function upd(it){const c=$("#f"+it.uid);if(!c)return;
+  c.querySelector(".bar").style.display=it.ready||it.err?"none":"block";
+  c.querySelector(".opts").classList.toggle("hide",!it.ready);
+  const inf=c.querySelector(".info");
+  if(it.err){inf.textContent=it.err;inf.style.color="#c0392b"}
+  else if(it.ready)inf.textContent=it.kind==="image"?"Photo":it.pages+" page(s)";
+  c.querySelector(".cp").textContent=it.copies;
+  c.querySelectorAll("[data-a=bw],[data-a=col]").forEach(b=>b.classList.toggle("on",(b.dataset.a==="col")===!!it.color));
+  c.querySelectorAll("[data-a=nup]").forEach(b=>b.classList.toggle("on",+b.dataset.v===it.nup));
+  const k=it.ready&&calc(it),s=c.querySelector(".sum");
+  s.className="sum"+(it.ready&&!k?" bad":"");
+  s.textContent=!it.ready?"":k?`${k.n} page(s) → ${k.sh} sheet(s) · ₹${k.price}`:"Invalid page range (file has "+it.pages+")";
+  total()}
+
+function total(){let sh=0,pr=0,ok=true;const r=items.filter(i=>!i.err);
+  r.forEach(i=>{if(!i.ready){ok=false;return}const k=calc(i);if(!k)ok=false;else{sh+=k.sh;pr+=k.price}});
+  $("#bar").classList.toggle("show",items.length>0);count($("#tp"),pr,"₹");count($("#ts"),sh);
+  $("#send").disabled=!(ok&&r.length>0)}
+
+function up(it){const fd=new FormData();fd.append("file",it.file);const x=new XMLHttpRequest();x.open("POST","/api/upload");
+  x.upload.onprogress=e=>{if(e.lengthComputable)$("#f"+it.uid+" .bar i").style.width=(e.loaded/e.total*100)+"%"};
+  x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch(e){}
+    if(x.status==200){it.fileId=d.file_id;it.pages=d.pages;it.ready=true}else it.err=d.error||"Upload failed";upd(it)};
+  x.onerror=()=>{it.err="Upload failed";upd(it)};x.send(fd)}
+
+function add(files){[...files].forEach(f=>{const it={uid:++uid,file:f,filename:f.name,kind:f.type.startsWith("image")?"image":"pdf",
+  copies:1,spec:"",color:0,nup:1,thumb:f.type.startsWith("image")?URL.createObjectURL(f):""};
+  items.push(it);card(it);upd(it);up(it)})}
+
+$("#drop").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{add(e.target.files);e.target.value=""};
+["dragover","dragenter"].forEach(ev=>$("#drop").addEventListener(ev,e=>{e.preventDefault();$("#drop").classList.add("on")}));
+["dragleave","drop"].forEach(ev=>$("#drop").addEventListener(ev,e=>{e.preventDefault();$("#drop").classList.remove("on")}));
+$("#drop").addEventListener("drop",e=>add(e.dataTransfer.files));
+
+const find=el=>items.find(i=>i.uid==el.closest(".file").dataset.u);
+$("#list").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const it=find(b),a=b.dataset.a;
+  if(a==="rm"){const el=b.closest(".file");el.classList.add("out");setTimeout(()=>el.remove(),250);items=items.filter(i=>i!==it);total();return}
+  if(a==="inc")it.copies=Math.min(100,it.copies+1);
+  if(a==="dec")it.copies=Math.max(1,it.copies-1);
+  if(a==="bw")it.color=0;if(a==="col")it.color=1;
+  if(a==="nup")it.nup=+b.dataset.v;upd(it)});
+$("#list").addEventListener("input",e=>{if(e.target.classList.contains("pg")){const it=find(e.target);it.spec=e.target.value;upd(it)}});
+
+$("#send").onclick=async()=>{const b=$("#send");b.disabled=true;b.textContent="Sending…";
+  const list=items.filter(i=>i.ready);
+  const body={name:$("#name").value,duplex:$("#sides").value==="1",paper:$("#paper").value,
+    items:list.map(i=>({file_id:i.fileId,filename:i.filename,copies:i.copies,pages:i.spec,color:i.color,nup:i.nup}))};
+  const r=await fetch("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok){alert(d.error);b.disabled=false;b.textContent="Send to print";return}
+  $("#main").classList.add("hide");$("#bar").classList.remove("show");$("#done").classList.remove("hide");
+  $("#dh").textContent="Pay ₹"+d.total_price+" at the counter";
+  $("#rows").innerHTML=d.jobs.map(j=>`<div class="row" id="s-${j.id}"><div><b>${esc(j.filename)}</b><small style="color:var(--m)">₹${j.price}</small></div><span class="pill">⏳ Waiting</span></div>`).join("");
+  poll(d.jobs.map(j=>j.id))};
+
+const LB={pending:["⏳","Waiting for approval"],approved:["🕒","In queue"],printing:["🖨️","Printing…"],done:["✅","Done"],rejected:["❌","Rejected"],failed:["⚠️","Problem"]};
+async function poll(ids){const s=await(await fetch("/api/status?ids="+ids.join(","))).json();let all=true,ok=0;
+  ids.forEach(id=>{const o=s[id]||{status:"pending"},L=LB[o.status]||LB.pending,row=$("#s-"+id);
+    row.className="row "+o.status;row.querySelector(".pill").textContent=L[0]+" "+L[1];
+    if(!["done","rejected","failed"].includes(o.status))all=false;if(o.status==="done")ok++});
+  if(all){if(ok===ids.length)$("#fin").classList.remove("hide");$("#dh").textContent=ok===ids.length?"":"Please talk to the shopkeeper";return}
+  setTimeout(()=>poll(ids),2000)}
+$("#again").onclick=()=>location.reload();
+</script>
+</body>
+</html>

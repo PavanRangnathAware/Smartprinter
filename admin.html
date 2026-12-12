@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f3f5f9;color:#1b2430}
+header{background:linear-gradient(120deg,#1b2430,#2c3e75);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}
+main{padding:16px;max-width:1100px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.st{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(20,40,80,.08);animation:up .5s ease both;transition:transform .2s}
+.st:hover{transform:translateY(-3px)}
+.st small{color:#6b7686;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.st b{display:block;font-size:28px;margin-top:4px}
+.st em{font-style:normal;font-size:12px;color:#6b7686}
+.split{height:8px;border-radius:8px;background:#7b3fe4;overflow:hidden;margin:10px 0 4px}
+.split i{display:block;height:100%;background:#1b2430;transition:width .6s}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(20,40,80,.08)}
+th,td{padding:10px 12px;text-align:left;font-size:14px;border-bottom:1px solid #e6eaf1}
+th{background:#e9edf5;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+tr.new{animation:flash 2s ease}
+.badge{padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600}
+.pending{background:#fff1cc;color:#8a6100}.approved{background:#dbe7ff;color:#1b4fd1}
+.printing{background:#e3d9ff;color:#5632b8;animation:pulse 1s infinite}.done{background:#d7f5e1;color:#1c7a3d}
+.rejected,.failed{background:#fde0e0;color:#b02a2a}
+button{border:0;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;margin:2px;color:#fff;transition:.15s}
+button:hover{transform:scale(1.06)}
+.ok{background:#1c9a50}.no{background:#c0392b}.re{background:#1b5cff}.ghost{background:rgba(255,255,255,.18)}
+a{color:#1b5cff}.empty{text-align:center;padding:30px;color:#6b7686}
+.wrap{overflow-x:auto}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes flash{0%,60%{background:#fff7d6}100%{background:transparent}}
+@keyframes pulse{50%{opacity:.5}}
+</style>
+</head>
+<body>
+<header><h1>🖨️ Print Shop Dashboard</h1>
+<div><button class="ghost" id="snd">🔕 Sound off</button><button class="ok" id="all">Approve all</button></div></header>
+<main>
+<div class="stats">
+  <div class="st"><small>Total sheets printed</small><b id="a1">0</b><em id="a1s"></em></div>
+  <div class="st"><small>Total earnings</small><b id="a2">₹0</b><em id="a2s"></em></div>
+  <div class="st"><small>Today sheets</small><b id="a3">0</b><em id="a3s"></em></div>
+  <div class="st"><small>Today earnings</small><b id="a4">₹0</b></div>
+  <div class="st"><small>Waiting approval</small><b id="a5">0</b><em id="a5s"></em></div>
+  <div class="st"><small>B&amp;W vs Colour sheets</small><div class="split"><i id="sp" style="width:50%"></i></div><em id="a6"></em></div>
+</div>
+<div class="wrap"><table>
+<thead><tr><th>Time</th><th>Customer / File</th><th>Details</th><th>Sheets</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let seen=new Set(),first=true,snd=false;
+function count(el,to,pre=""){const from=+el.dataset.v||0;el.dataset.v=to;const t0=performance.now();
+  (function f(t){const k=Math.min(1,(t-t0)/600);el.textContent=pre+Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
+function beep(){if(!snd)return;try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();
+  o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();a.close()},200)}catch(e){}}
+$("snd").onclick=()=>{snd=!snd;$("snd").textContent=snd?"🔔 Sound on":"🔕 Sound off";beep()};
+async function act(id,a){await fetch(`/admin/api/jobs/${id}/${a}`,{method:"POST"});load()}
+$("all").onclick=async()=>{await fetch("/admin/api/approve_all",{method:"POST"});load()};
+const t=ts=>new Date(ts*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+
+async function load(){
+  const [jobs,s]=await Promise.all([fetch("/admin/api/jobs").then(r=>r.json()),fetch("/admin/api/stats").then(r=>r.json())]);
+  count($("a1"),s.sheets);count($("a2"),s.revenue,"₹");count($("a3"),s.today_sheets);count($("a4"),s.today_revenue,"₹");count($("a5"),s.pending);
+  $("a1s").textContent=s.jobs+" files printed";$("a2s").textContent="from "+s.jobs+" files";
+  $("a3s").textContent=s.today_jobs+" files today";$("a5s").textContent="worth ₹"+s.pending_value;
+  const tot=s.bw+s.color;$("sp").style.width=(tot?s.bw/tot*100:50)+"%";$("a6").textContent=s.bw+" B&W · "+s.color+" colour";
+  $("all").style.display=s.pending?"":"none";
+  let fresh=false;
+  $("rows").innerHTML=jobs.length?jobs.map(j=>{
+    const isNew=!seen.has(j.id)&&!first;if(!seen.has(j.id)&&j.status==="pending"&&!first)fresh=true;seen.add(j.id);
+    const live=["pending","approved","printing","failed"].includes(j.status);let btn="";
+    if(j.status==="pending")btn=`<button class="ok" onclick="act('${j.id}','approve')">Approve &amp; Print</button><button class="no" onclick="act('${j.id}','reject')">Reject</button>`;
+    if(j.status==="failed")btn=`<button class="re" onclick="act('${j.id}','retry')">Retry</button>`;
+    return `<tr class="${isNew?"new":""}"><td>${t(j.created)}</td>
+      <td><b>${esc(j.name)}</b><br><small>${esc(j.filename)}${live?` · <a href="/admin/file/${j.id}" target="_blank">preview</a>`:""}</small></td>
+      <td>${j.page_count} pg × ${j.copies}<br><small>${j.color?"Colour":"B&W"} · ${j.duplex?"Double":"Single"} · ${j.paper} · ${j.nup} per sheet${j.pages_spec?" · pages "+esc(j.pages_spec):""}</small></td>
+      <td><b>${j.total_sheets}</b></td><td>₹${j.price}</td>
+      <td><span class="badge ${j.status}">${j.status}</span>${j.note?`<br><small>${esc(j.note)}</small>`:""}</td><td>${btn}</td></tr>`}).join("")
+    :`<tr><td colspan="7" class="empty">No jobs yet</td></tr>`;
+  if(fresh)beep();first=false}
+load();setInterval(load,3000);
+</script>
+</body>
+</html>
